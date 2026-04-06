@@ -175,7 +175,23 @@ app.post('/api/call', (req, res) => {
         session.log('App session started – user initiated a call', `POST /api/call { suite_number:${suite_number}, flowType:${flowType}, company:${company}, visitorName:${visitorName} }`);
         session.log(`Tenant lookup successful: ${row.primary_surname} at ${row.primary_mobile}`, `SELECT primary_mobile FROM suites WHERE suite_number='${suite_number}'`);
 
-        const client = require('twilio')(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+        const sid  = process.env.TWILIO_ACCOUNT_SID  || '';
+        const tok  = process.env.TWILIO_AUTH_TOKEN   || '';
+        const from = process.env.TWILIO_PHONE_NUMBER || '';
+
+        if (!sid.startsWith('AC') || !tok || !from) {
+            log('ERROR', 'Twilio credentials missing or invalid', { sid: sid.slice(0,5), tok: !!tok, from });
+            session.log('ERROR: Twilio credentials not configured correctly in Railway Variables', `SID starts with: '${sid.slice(0,4)}', TOKEN set: ${!!tok}, FROM: '${from}'`);
+            return res.status(500).json({ error: 'Twilio credentials not configured. Check Railway Variables.' });
+        }
+
+        let client;
+        try {
+            client = require('twilio')(sid, tok);
+        } catch (credErr) {
+            log('ERROR', 'Twilio client creation failed', { err: credErr.message });
+            return res.status(500).json({ error: 'Invalid Twilio credentials', detail: credErr.message });
+        }
 
         // Build URL params (& must be &amp; inside TwiML XML)
         const companyParam  = company     ? encodeURIComponent(company)     : '';
@@ -203,12 +219,12 @@ app.post('/api/call', (req, res) => {
 
         setCallState(suite_number, { status: 'Dialing...', mobile: row.primary_mobile, session }, session);
 
-        session.log(`Calling Twilio API to initiate outbound call to ${row.primary_mobile}`, `client.calls.create({ to:'${row.primary_mobile}', from:TWILIO_PHONE_NUMBER, twiml:... })`);
+        session.log(`Calling Twilio API to initiate outbound call to ${row.primary_mobile}`, `client.calls.create({ to:'${row.primary_mobile}', from:${from}, twiml:... })`);
 
         client.calls.create({
             twiml: twimlPayload,
             to:    row.primary_mobile,
-            from:  process.env.TWILIO_PHONE_NUMBER,
+            from,
             record: false
         })
         .then(call => {
