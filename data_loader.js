@@ -3,7 +3,7 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
-const EXCEL_PATH = path.join(__dirname, '../test_tenants.xlsx');
+const EXCEL_PATH = path.join(__dirname, 'test_tenants.xlsx');
 const DB_PATH = path.join(__dirname, 'tenants.db');
 
 function initDatabase() {

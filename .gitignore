@@ -3,4 +3,3 @@ node_modules/
 audit.log
 audit.db
 tx_sequence.json
-tenants.db
