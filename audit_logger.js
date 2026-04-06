@@ -10,9 +10,13 @@ const sqlite3 = require('sqlite3').verbose();
 const XLSX    = require('xlsx');
 
 // ── Paths ────────────────────────────────────────────────────────────────────
-const AUDIT_DIR  = path.join(__dirname, '..', '..', 'Quick_Dev_Trans_Audit_files');
-const DB_PATH    = path.join(__dirname, 'audit.db');
-const SEQ_FILE   = path.join(__dirname, 'tx_sequence.json'); // Persists the counter between restarts
+// Use /tmp on Railway (writable on all cloud hosts), local folder in dev
+const IS_CLOUD = !!process.env.RAILWAY_PUBLIC_DOMAIN;
+const AUDIT_DIR  = IS_CLOUD
+    ? '/tmp/Quick_Dev_Trans_Audit_files'
+    : require('path').join(__dirname, '..', '..', 'Quick_Dev_Trans_Audit_files');
+const DB_PATH    = IS_CLOUD ? '/tmp/audit.db' : require('path').join(__dirname, 'audit.db');
+const SEQ_FILE   = IS_CLOUD ? '/tmp/tx_sequence.json' : require('path').join(__dirname, 'tx_sequence.json');
 
 // Ensure the audit folder exists
 if (!fs.existsSync(AUDIT_DIR)) fs.mkdirSync(AUDIT_DIR, { recursive: true });
